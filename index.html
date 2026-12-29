@@ -59,6 +59,8 @@ ul.dots{padding:0;list-style:none;margin:8px 0}ul.dots li{position:relative;padd
 .printonly{display:none}
 .pdfmode{font-size:14px;padding:4px}.pdfmode .kk,.pdfmode .box,.pdfmode .z{padding:14px 16px}.pdfmode .kk h3{font-size:21px}.pdfmode .kk .gross{font-size:18px}.pdfmode .tinn{padding:0}.pdfmode .kap{font-size:22px;margin:22px 0 8px}.pdfmode .zgrid{display:block}.pdfmode .zr{margin-bottom:12px}.pdfmode .zr,.pdfmode .kk2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pdfmode .kk2 .kk{margin:0}.pdfmode .wie3{grid-template-columns:repeat(3,1fr);gap:16px}.pdfmode .wie3 div+div{border:0;padding:0}
 @media print{@page{size:A4;margin:14mm}body{background:#fff;font-size:11pt}.noprint,.held,#wie{display:none!important}.printonly{display:block}.innen{max-width:none;padding:0}.kk,.box,.z,.fall,.fact,.step,.info{break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}h2,h3,h4,summary{break-after:avoid}.tief>summary::after{content:none!important}.tief>summary,.tinn{padding-left:0;padding-right:0}}
+#leute{border-bottom:1px solid #e4dacb;padding-bottom:14px;margin-bottom:18px}#leute .nm{display:flex;flex-wrap:wrap;gap:10px}#leute span{display:inline-flex;background:#dfe8d8;border-radius:23px;overflow:hidden;max-width:100%}#leute button{min-height:46px;border:0;background:none;color:#2b2a33;font:600 15px Poppins,Arial,sans-serif;cursor:pointer;padding:0 8px 0 18px;overflow-wrap:anywhere}#leute button+button{padding:0 16px 0 10px;font-weight:400;font-size:16px;min-width:46px}#leute button:focus-visible{outline-offset:-3px}#leute .kl{font-size:14px;color:#5f5d66;margin:10px 0 0}
+.merkbox{margin:14px 0 18px}.merkbox p{font-size:14.5px;color:#5f5d66;margin:8px 0 0}@media print{.noprint{display:none!important}}
 </style>
 </head>
 <body>
@@ -71,7 +73,7 @@ ul.dots{padding:0;list-style:none;margin:8px 0}ul.dots li{position:relative;padd
   <div class="w"><label for="ort">Geburtsort</label><input id="ort" autocomplete="off" placeholder="z.B. Wien"></div>
   <div class="w"><label for="land">Land der Geburt</label><select id="land"></select></div></div>
   <input id="dat" type="hidden"><input id="zeit" type="hidden">
-  <p class="hint">Tipp nur die Zahlen ein. Die Uhrzeit ist wichtig, schau am besten in deine Geburtsurkunde. Deine Daten bleiben auf deinem Gerät und werden nirgends gespeichert.</p>
+  <p class="hint">Tipp nur die Zahlen ein. Die Uhrzeit ist wichtig, schau am besten in deine Geburtsurkunde. Deine Daten bleiben auf deinem Gerät. Gespeichert wird nur, wenn du nach dem Ausrechnen auf Speichern tippst.</p>
   <button class="btn" id="los">Mein Ergebnis zeigen</button><div class="err" id="err" role="alert"></div></div>
  <button class="ghost" id="app" aria-expanded="false">App aufs Handy holen</button></div></header>
 <main class="innen"><div id="wie" hidden><h2>So kommt die App aufs Handy</h2><p>Du brauchst keinen App Store, und es kostet nichts.</p>
@@ -788,6 +790,29 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();frag=e});addEventL
 const wie=a=>{$('wie').hidden=!a;k.setAttribute('aria-expanded',a);if(a)$('wie').scrollIntoView({behavior:'smooth',block:'start'})};
 k.onclick=async()=>{if(!frag)return wie($('wie').hidden);frag.prompt();await frag.userChoice;frag=null};$('wz').onclick=()=>{wie(false);k.focus()};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});})();
+</script>
+<script>
+// Gespeicherte Menschen, nur auf diesem Gerät. Lebenssinn und Business Check teilen sich die Liste.
+(()=>{const $=i=>document.getElementById(i),SL='iv-menschen',C={name:'vn',ort:'ort',los:'los',knopf:'ghost',zone:()=>$('land').value};
+const lies=()=>{try{const x=JSON.parse(localStorage.getItem(SL));return Array.isArray(x)?x.filter(l=>l&&l.d):[]}catch(e){return[]}};
+const schreib=x=>{try{localStorage.setItem(SL,JSON.stringify(x));return true}catch(e){return false}};
+const gl=(a,b)=>a.n.trim().toLowerCase()===b.n.trim().toLowerCase()&&a.d===b.d;
+const K=document.createElement('div');K.id='leute';document.querySelector('.form').prepend(K);
+const setz=(i,v)=>{$(i).value=v||'';$(i).dispatchEvent(new Event('input',{bubbles:true}))};
+let jetzt=null;
+const B=document.createElement('div');B.className='noprint merkbox';B.innerHTML='<button type="button" class="'+C.knopf+'" id="merk"></button><p id="merkT" role="status"></p>';
+const stand=()=>{const da=jetzt&&lies().some(l=>gl(l,jetzt)&&l.t===jetzt.t&&l.o===jetzt.o);$('merk')&&($('merk').hidden=da,$('merk').textContent=(jetzt&&jetzt.n?jetzt.n+' ':'Daten ')+'speichern',$('merkT').textContent=da?'Gespeichert. Beim nächsten Mal tippst du oben nur auf den Namen.':'Dann musst du die Daten nicht jedes Mal neu eintippen. Sie bleiben nur auf diesem Gerät.')};
+function zeig(){const L=lies();K.hidden=!L.length;K.innerHTML='<h2>Gespeichert</h2><div class="nm"></div><p class="kl">Tipp auf einen Namen, dann ist das Ergebnis gleich da. Mit dem × löschst du die Daten wieder.</p>';
+ L.forEach(l=>{const s=document.createElement('span'),b=document.createElement('button'),x=document.createElement('button'),n=l.n.trim()||l.d;b.type=x.type='button';b.textContent=n;x.textContent='×';x.setAttribute('aria-label',n+' löschen');
+  b.onclick=()=>{setz(C.name,l.n);setz('dT',l.d);setz('tT',l.t);setz(C.ort,l.o);const a=$('aclist');if(a)a.classList.add('hidden');
+   if($('land')){const o=[...$('land').options].find(o=>o.value===l.z);if(o)$('land').value=l.z;else{$('err').textContent='Bitte wähl für '+n+' noch das Land aus und tipp dann auf Mein Ergebnis zeigen.';$('land').focus();return}}
+   $(C.los).click()};
+  x.onclick=()=>{if(x.textContent==='×'){x.textContent='Löschen?';setTimeout(()=>{if(x.isConnected)x.textContent='×'},4000);return}schreib(lies().filter(y=>!gl(y,l)));zeig();stand()};
+  s.append(b,x);K.querySelector('.nm').append(s)})}
+$(C.los).addEventListener('click',()=>{if($('err').textContent)return;const z=C.zone();jetzt={n:$(C.name).value.trim(),d:$('dT').value,t:$('tT').value,o:$(C.ort).value.trim(),z};document.querySelector('.gruss').after(B);
+ const L=lies(),alt=L.find(l=>gl(l,jetzt));if(alt&&!alt.z&&z&&alt.t===jetzt.t){alt.z=z;schreib(L)}
+ $('merk').onclick=()=>{const L=lies().filter(l=>!gl(l,jetzt));L.push(jetzt);if(schreib(L)){zeig();stand()}else $('merkT').textContent='Dein Browser lässt das Speichern gerade nicht zu. Öffne die Seite in Chrome oder Safari.'};stand()});
+addEventListener('storage',e=>{if(e.key===SL){zeig();stand()}});zeig();})();
 </script>
 </body>
 </html>
